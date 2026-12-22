@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NetOps360 | Network Operations Center</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <nav>
+        <a href="{{ url_for('dashboard') }}">
+        Dashboard
+        </a>
+        </nav>
+        <h2>NetOps<span>360</span></h2>
+
+        <p>NETWORK OPERATIONS</p>
+
+        <nav>
+            <a class="active" href="/">Dashboard</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            Enterprise Network Monitoring
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <header class="topbar">
+
+            <div>
+                <h1>Network Operations Center</h1>
+                <p>Monitor your network infrastructure</p>
+            </div>
+
+            <span class="live-status">
+                ● SYSTEM ONLINE
+            </span>
+
+        </header>
+
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% for category, message in messages %}
+
+                <div class="alert {{ category }}">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+
+        <!-- STATISTICS -->
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <p>Total Devices</p>
+                <h2>{{ total_devices }}</h2>
+            </div>
+
+            <div class="stat-card online">
+                <p>Online Devices</p>
+                <h2>{{ online_devices }}</h2>
+            </div>
+
+            <div class="stat-card offline">
+                <p>Offline Devices</p>
+                <h2>{{ offline_devices }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Current Availability</p>
+                <h2>{{ availability }}%</h2>
+            </div>
+
+        </section>
+
+
+        <!-- ADD DEVICE AND CHART -->
+        <section class="content-grid">
+
+            <!-- ADD DEVICE -->
+            <div class="panel">
+
+                <h2>Add Network Device</h2>
+
+                <form action="/add-device" method="POST">
+
+                    <label>Device Name</label>
+
+                    <input
+                        type="text"
+                        name="name"
+                        placeholder="Example: Office Router"
+                        required
+                    >
+
+                    <label>IP Address</label>
+
+                    <input
+                        type="text"
+                        name="ip_address"
+                        placeholder="192.168.1.1"
+                        required
+                    >
+
+                    <label>Device Type</label>
+
+                    <select name="device_type" required>
+
+                        <option value="">Select device</option>
+
+                        <option value="Router">Router</option>
+
+                        <option value="Switch">Switch</option>
+
+                        <option value="Server">Server</option>
+
+                        <option value="Computer">Computer</option>
+
+                    </select>
+
+                    <button type="submit">
+                        Add Device
+                    </button>
+
+                </form>
+
+            </div>
+
+
+            <!-- NETWORK STATUS CHART -->
+            <div class="panel">
+
+                <h2>Network Status</h2>
+
+                <canvas id="networkChart"></canvas>
+
+            </div>
+
+        </section>
+
+
+        <!-- DEVICE INVENTORY -->
+        <section class="panel device-panel">
+
+            <div class="section-heading">
+
+                <h2>Device Inventory</h2>
+
+                <form action="/monitor" method="POST">
+
+                    <button type="submit" class="monitor-btn">
+                        Monitor Network
+                    </button>
+
+                </form>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Device Name</th>
+                            <th>IP Address</th>
+                            <th>Device Type</th>
+                            <th>Actions</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for device in devices %}
+
+                        <tr>
+
+                            <td>{{ device["name"] }}</td>
+
+                            <td>{{ device["ip_address"] }}</td>
+
+                            <td>{{ device["device_type"] }}</td>
+                            <td>
+                                 <a href="{{ url_for('edit_device_route', device_id=device['id']) }}">
+                                    Edit
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('delete_device_route', device_id=device['id']) }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Are you sure you want to delete this device?');"
+                                >
+                                    <button type="submit">Delete</button>
+                                </form>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="3">
+                                No devices added yet.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- MONITORING LOGS -->
+        <section class="panel">
+
+            <h2>Recent Monitoring Logs</h2>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Device</th>
+
+                            <th>IP Address</th>
+
+                            <th>Status</th>
+
+                            <th>Latency</th>
+
+                            <th>Packet Loss</th>
+
+                            <th>Packets Sent</th>
+
+                            <th>Packets Received</th>
+
+                            <th>Checked At</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for log in logs %}
+
+                        <tr>
+
+                            <!-- DEVICE NAME -->
+                            <td>
+                                {{ log["name"] }}
+                            </td>
+
+
+                            <!-- IP ADDRESS -->
+                            <td>
+                                {{ log["ip_address"] }}
+                            </td>
+
+
+                            <!-- STATUS -->
+                            <td>
+
+                                <span class="status {{ log['status']|lower }}">
+                                    {{ log["status"] }}
+                                </span>
+
+                            </td>
+
+
+                            <!-- LATENCY -->
+                            <td>
+
+                                {% if log["response_time"] is not none %}
+
+                                    {{ log["response_time"] }} ms
+
+                                {% else %}
+
+                                    N/A
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- PACKET LOSS -->
+                            <td>
+
+                                {% if log["packet_loss"] is not none %}
+
+                                    {{ log["packet_loss"] }}%
+
+                                {% else %}
+
+                                    N/A
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- PACKETS SENT -->
+                            <td>
+
+                                {% if log["packets_sent"] is not none %}
+
+                                    {{ log["packets_sent"] }}
+
+                                {% else %}
+
+                                    N/A
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- PACKETS RECEIVED -->
+                            <td>
+
+                                {% if log["packets_received"] is not none %}
+
+                                    {{ log["packets_received"] }}
+
+                                {% else %}
+
+                                    N/A
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- CHECKED TIME -->
+                            <td>
+                                {{ log["checked_at"] }}
+                            </td>
+
+                        </tr>
+
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="8">
+                                No monitoring history available.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+</div>
+
+
+<!-- CHART.JS -->
+<script>
+
+    const online = Number({{ online_devices|tojson }});
+
+    const offline = Number({{ offline_devices|tojson }});
+
+
+    new Chart(document.getElementById("networkChart"), {
+
+        type: "doughnut",
+
+        data: {
+
+            labels: ["Online", "Offline"],
+
+            datasets: [{
+
+                data: [online, offline],
+
+                backgroundColor: [
+                    "#22c55e",
+                    "#ef4444"
+                ],
+
+                borderWidth: 0
+
+            }]
+
+        },
+
+
+        options: {
+
+            responsive: true,
+
+            plugins: {
+
+                legend: {
+
+                    position: "bottom"
+
+                }
+
+            }
+
+        }
+
+    });
+
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
